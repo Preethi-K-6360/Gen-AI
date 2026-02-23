@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketSmart AI — Budget Advisor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Epilogue:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════ HEADER -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">💰</div>
+      <div class="logo-text">Pocket<em>Smart</em></div>
+    </div>
+    <span class="header-tag">🚀 Powered by Gemini Pro AI</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════ HERO -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">✦ Google Cloud Generative AI</div>
+    <h1>Understand Your Money.<br><span class="accent">Spend Smarter.</span></h1>
+    <p>Enter your income and expenses. Our AI will instantly analyze your budget, score your financial health, and give you a personalized action plan.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ MAIN -->
+<main class="main-layout">
+
+  <!-- ── INPUT PANEL ── -->
+  <section class="card input-panel">
+
+    <!-- Currency + Income -->
+    <div class="section-label">Step 1 — Your Income</div>
+    <div class="income-row">
+      <div class="form-group">
+        <label for="currency">Currency</label>
+        <select id="currency">
+          <option value="INR">₹ Indian Rupee (INR)</option>
+          <option value="USD">$ US Dollar (USD)</option>
+          <option value="EUR">€ Euro (EUR)</option>
+          <option value="GBP">£ British Pound (GBP)</option>
+        </select>
+      </div>
+      <div class="form-group flex-1">
+        <label for="income">Monthly Income</label>
+        <div class="input-prefix-wrap">
+          <span class="input-prefix" id="currency-prefix">₹</span>
+          <input type="number" id="income" placeholder="Enter your monthly income" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Expenses -->
+    <div class="section-label" style="margin-top:28px">Step 2 — Monthly Expenses</div>
+    <div id="expense-list" class="expense-list">
+    </div>
+    <button class="btn-add-row" type="button" onclick="addExpenseRow()">
+      <span class="btn-icon">+</span> Add Another Expense
+    </button>
+
+    <!-- Goals (optional) -->
+    <div class="section-label" style="margin-top:28px">Step 3 — Financial Goals <span class="optional-badge">Optional</span></div>
+    <div class="form-group">
+      <textarea id="goals" placeholder="e.g., Save for a home down payment, Build an emergency fund..."></textarea>
+    </div>
+
+    <!-- Error -->
+    <div id="form-error" class="form-error" style="display:none"></div>
+
+    <!-- Submit -->
+    <button class="btn-analyze" id="submit-btn" onclick="analyzeBudget()">
+      <span class="btn-icon">⚡</span> Analyze My Budget
+    </button>
+  </section>
+
+
+  <!-- ── RESULTS PANEL ── -->
+  <section id="results-panel" class="results-panel" style="display:none">
+
+    <!-- Loading -->
+    <div id="loading-state" class="loading-state" style="display:none">
+      <div class="pulse-ring"></div>
+      <p class="loading-label">Analyzing your budget...</p>
+    </div>
+
+    <!-- Results -->
+    <div id="results-content" style="display:none">
+      <!-- Health Score -->
+      <div class="card score-card">
+        <div class="card-title">Financial Health Score</div>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="score-value-wrap">
+            <div class="score-value">
+              <span id="score-number">0</span>
+              <span class="score-max">/ 100</span>
+            </div>
+            <span id="score-badge" class="score-badge">Fair</span>
+          </div>
+          <div class="score-right">
+            <svg class="score-ring" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="ring-fill" id="score-ring" cx="60" cy="60" r="50"></circle>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Snapshot -->
+      <div class="card">
+        <div class="card-title">Budget Snapshot</div>
+        <div class="snapshot-grid">
+          <div class="snapshot-item">
+            <div class="snap-label">Monthly Income</div>
+            <div class="snap-value income-color" id="snap-income">₹0</div>
+          </div>
+          <div class="snapshot-item">
+            <div class="snap-label">Total Expenses</div>
+            <div class="snap-value expense-color" id="snap-expenses">₹0</div>
+          </div>
+          <div class="snapshot-item">
+            <div class="snap-label">Net Savings</div>
+            <div class="snap-value savings-positive" id="snap-savings">₹0</div>
+          </div>
+          <div class="snapshot-item">
+            <div class="snap-label">Savings Rate</div>
+            <div class="snap-value income-color" id="snap-rate">0%</div>
+          </div>
+        </div>
+        <div style="margin-top: 20px;">
+          <div class="snap-label" style="margin-bottom: 10px;">Savings Progress</div>
+          <div class="savings-bar-wrap">
+            <div class="savings-bar-track">
+              <div class="savings-bar-fill" id="savings-bar" style="width: 0%; background: #22c55e;"></div>
+            </div>
+            <div class="savings-bar-label" id="savings-bar-label">0% saved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warning (if needed) -->
+      <div id="warning-card" class="warning-card" style="display:none">
+        <span class="warn-icon">⚠️</span>
+        <div id="warning-text"></div>
+      </div>
+
+      <!-- Summary -->
+      <div class="card">
+        <div class="card-title">AI Summary</div>
+        <p class="summary-text" id="ai-summary"></p>
+      </div>
+
+      <!-- Insights -->
+      <div class="card">
+        <div class="card-title">Key Insights</div>
+        <div id="insights-list" class="insights-list"></div>
+      </div>
+
+      <!-- Tips -->
+      <div class="card">
+        <div class="card-title">Saving Tips</div>
+        <ul id="tips-list" class="tips-list"></ul>
+      </div>
+
+      <!-- Budget Allocation -->
+      <div class="card">
+        <div class="card-title">Recommended Budget Allocation</div>
+        <div id="allocation-bars" class="allocation-bars"></div>
+      </div>
+
+      <!-- Redo -->
+      <button class="btn-redo" onclick="resetForm()">← Try Another Budget</button>
+    </div><!-- /results-content -->
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>PocketSmart AI · Powered by Google Gemini 1.5 Pro · Built with Flask</p>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────
+// CURRENCY MAP
+// ─────────────────────────────────────────────────────────────────────
+const CURRENCY_SYMBOLS = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
+
+document.getElementById('currency').addEventListener('change', function () {
+  document.getElementById('currency-prefix').textContent = CURRENCY_SYMBOLS[this.value] || this.value;
+});
+
+// ─────────────────────────────────────────────────────────────────────
+// DEFAULT EXPENSE CATEGORIES
+// ─────────────────────────────────────────────────────────────────────
+const DEFAULT_CATEGORIES = [
+  { category: 'Rent / Housing', amount: '' },
+  { category: 'Food & Groceries', amount: '' },
+  { category: 'Transport', amount: '' },
+  { category: 'Utilities', amount: '' },
+];
+
+function init() {
+  DEFAULT_CATEGORIES.forEach(e => addExpenseRow(e.category, e.amount));
+}
+
+function addExpenseRow(category = '', amount = '') {
+  const list = document.getElementById('expense-list');
+  const id = Date.now();
+  const row = document.createElement('div');
+  row.className = 'expense-row';
+  row.id = 'row-' + id;
+  row.innerHTML = `
+    <div class="form-group flex-1">
+      <input type="text" class="exp-category" placeholder="Category (e.g., Food)" value="${category}" />
+    </div>
+    <div class="form-group narrow">
+      <input type="number" class="exp-amount" placeholder="Amount" value="${amount}" />
+    </div>
+    <button class="btn-remove" onclick="removeRow('row-${id}')" title="Remove">✕</button>
+  `;
+  list.appendChild(row);
+}
+
+function removeRow(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// VALIDATION & SUBMIT
+// ─────────────────────────────────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('form-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function clearError() {
+  document.getElementById('form-error').style.display = 'none';
+}
+
+async function analyzeBudget() {
+  clearError();
+
+  const income = document.getElementById('income').value.trim();
+  const currency = document.getElementById('currency').value;
+  const goals = document.getElementById('goals').value.trim();
+
+  // Validate income
+  if (!income || parseFloat(income) <= 0) {
+    showError('Please enter a valid monthly income.');
+    return;
+  }
+
+  // Collect expenses
+  const rows = document.querySelectorAll('.expense-row');
+  const expenses = [];
+  for (const row of rows) {
+    const cat = row.querySelector('.exp-category').value.trim();
+    const amt = row.querySelector('.exp-amount').value.trim();
+    if (cat && amt) {
+      expenses.push({ category: cat, amount: parseFloat(amt) });
+    }
+  }
+
+  if (expenses.length === 0) {
+    showError('Please add at least one expense with a category and amount.');
+    return;
+  }
+
+  // Show results panel & loading
+  const resultsPanel = document.getElementById('results-panel');
+  resultsPanel.style.display = 'block';
+  document.getElementById('loading-state').style.display = 'flex';
+  document.getElementById('results-content').style.display = 'none';
+  resultsPanel.scrollIntoView({ behavior: 'smooth' });
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+
+  try {
+    const response = await fetch('/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        income,
+        currency,
+        expenses,
+        goals,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      showError(data.error || 'An error occurred.');
+      document.getElementById('loading-state').style.display = 'none';
+      btn.disabled = false;
+      return;
+    }
+
+    renderResults(data, currency);
+
+  } catch (err) {
+    showError('Network error. Please try again.');
+    document.getElementById('loading-state').style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// RENDER RESULTS
+// ─────────────────────────────────────────────────────────────────────
+function fmt(num, sym) {
+  return sym + Number(num).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function renderResults(data, currency) {
+  const sym = CURRENCY_SYMBOLS[currency] || currency;
+  const c = data.computed;
+
+  // ── Health Score ──────────────────────────────────────────────────
+  const score = data.health_score || 0;
+  document.getElementById('score-number').textContent = score;
+  document.getElementById('score-badge').textContent = data.health_label || '';
+  document.getElementById('score-badge').className = 'score-badge badge-' + (data.health_label || 'Fair').toLowerCase();
+
+  // Animate ring
+  const circumference = 314;
+  const offset = circumference - (score / 100) * circumference;
+  setTimeout(() => {
+    const ring = document.getElementById('score-ring');
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = score >= 75 ? '#22c55e' : score >= 50 ? '#f59e0b' : '#ef4444';
+  }, 200);
+
+  // ── Snapshot ──────────────────────────────────────────────────────
+  document.getElementById('snap-income').textContent = fmt(c.income, sym);
+  document.getElementById('snap-expenses').textContent = fmt(c.total_expenses, sym);
+
+  const savings = c.net_savings;
+  const savEl = document.getElementById('snap-savings');
+  savEl.textContent = fmt(Math.abs(savings), sym);
+  savEl.className = 'snap-value ' + (savings >= 0 ? 'savings-positive' : 'savings-negative');
+  if (savings < 0) savEl.textContent = '−' + fmt(Math.abs(savings), sym);
+
+  document.getElementById('snap-rate').textContent = c.savings_rate + '%';
+
+  const barPct = Math.max(0, Math.min(100, c.savings_rate));
+  document.getElementById('savings-bar').style.width = barPct + '%';
+  document.getElementById('savings-bar').style.background = barPct >= 20 ? '#22c55e' : barPct >= 10 ? '#f59e0b' : '#ef4444';
+  document.getElementById('savings-bar-label').textContent = barPct + '% saved';
+
+  // ── Warning ───────────────────────────────────────────────────────
+  const warnCard = document.getElementById('warning-card');
+  if (data.warning && data.warning !== 'null' && data.warning !== null) {
+    document.getElementById('warning-text').textContent = data.warning;
+    warnCard.style.display = 'flex';
+  } else {
+    warnCard.style.display = 'none';
+  }
+
+  // ── Summary ───────────────────────────────────────────────────────
+  document.getElementById('ai-summary').textContent = data.summary || '';
+
+  // ── Insights ──────────────────────────────────────────────────────
+  const insightsList = document.getElementById('insights-list');
+  insightsList.innerHTML = '';
+  (data.insights || []).forEach(ins => {
+    const div = document.createElement('div');
+    div.className = 'insight-item';
+    div.innerHTML = `
+      <span class="insight-icon">${ins.icon}</span>
+      <div>
+        <div class="insight-title">${ins.title}</div>
+        <div class="insight-detail">${ins.detail}</div>
+      </div>
+    `;
+    insightsList.appendChild(div);
+  });
+
+  // ── Tips ──────────────────────────────────────────────────────────
+  const tipsList = document.getElementById('tips-list');
+  tipsList.innerHTML = '';
+  (data.saving_tips || []).forEach(tip => {
+    const li = document.createElement('li');
+    li.textContent = tip;
+    tipsList.appendChild(li);
+  });
+
+  // ── Allocation Bars ───────────────────────────────────────────────
+  const allocBars = document.getElementById('allocation-bars');
+  const br = data.budget_recommendation || {};
+  allocBars.innerHTML = '';
+  [
+    { label: 'Needs (Housing, Food, Utilities)', pct: br.needs, color: '#3b82f6' },
+    { label: 'Wants (Entertainment, Dining)', pct: br.wants, color: '#f59e0b' },
+    { label: 'Savings & Investments', pct: br.savings, color: '#22c55e' },
+  ].forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'alloc-row';
+    div.innerHTML = `
+      <div class="alloc-label">
+        <span>${item.label}</span>
+        <span class="alloc-pct">${item.pct}%</span>
+      </div>
+      <div class="alloc-track">
+        <div class="alloc-bar" style="width: ${item.pct}%; background: ${item.color};"></div>
+      </div>
+    `;
+    allocBars.appendChild(div);
+  });
+
+  // ── Show results ──────────────────────────────────────────────────
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('results-content').style.display = 'block';
+  document.getElementById('submit-btn').disabled = false;
+  document.getElementById('results-content').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// RESET
+// ─────────────────────────────────────────────────────────────────────
+function resetForm() {
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('results-content').style.display = 'none';
+  document.getElementById('submit-btn').disabled = false;
+  clearError();
+  document.querySelector('.input-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
